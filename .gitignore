@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Downloaded MNIST dataset and generated output
+data/
+debug.png
+
+# Local system files
+.DS_Store
+__MACOSX/
