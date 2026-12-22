@@ -1,82 +1,72 @@
 # Handwritten Digit Classifier
 
-A Python machine learning project that uses a convolutional neural network (CNN) to classify handwritten digits from 0 to 9. The model is trained on MNIST and can predict digits from custom images, including photographs of handwritten numbers.
+An interactive machine learning project based on a Python/PyTorch convolutional neural network (CNN) trained on MNIST. The web demo uses the same original trained model weights, with inference performed locally in the browser.
 
-![Sample handwritten digit](my_digit.png)
+## Try the application
 
-## How it works
+Open `demo.html` locally by double-clicking it. Draw a single digit, choose **Predict**, and view the predicted digit, confidence, all ten class probabilities, and the 28 × 28 input preview. You can also upload an image or try the built-in sample.
 
-1. Train the CNN on grayscale, 28 × 28 pixel MNIST images.
-2. Save the learned model weights.
-3. Convert a custom image to grayscale, adjust its contrast, resize it, and normalize its pixel values.
-4. Run inference and display the predicted digit and the model's softmax scores for all ten classes.
+The hosted version is in `docs/`. To serve it locally:
 
-### Model architecture
+```bash
+python3 -m http.server 8000
+```
+
+Open http://localhost:8000/docs/. To publish the static app, configure GitHub Pages to deploy from the `main` branch and `/docs` folder. No server-side inference is required.
+
+## Results
+
+| Metric | Result |
+| --- | ---: |
+| Held-out MNIST test accuracy | 98.56% |
+| Correct predictions | 9,856 |
+| Test examples | 10,000 |
+| Trainable parameters | 421,642 |
+
+The held-out test evaluation used the original float32 weights and the same normalization as training. Dropout was disabled during inference. This is test-set accuracy on standard MNIST images, not a guarantee of performance on photos or drawings. A separate photographed-digit demo previously returned a 95.2% confidence score for a single handwritten 5.
+
+The full confusion matrix is included in [metrics.json](docs/metrics.json).
+
+## Model architecture
 
 | Layer | Configuration |
 | --- | --- |
 | Input | 1 × 28 × 28 |
-| Convolution + ReLU + pooling | 32 channels; 14 × 14 |
-| Convolution + ReLU + pooling | 64 channels; 7 × 7 |
-| Dropout | 0.25 |
+| Convolution + ReLU + max pooling | 32 channels; 14 × 14 |
+| Convolution + ReLU + max pooling | 64 channels; 7 × 7 |
+| Dropout | 0.25 (training only) |
 | Fully connected + ReLU | 128 units |
 | Output | 10 class logits |
 
-Training uses Adam (learning rate 0.001), cross-entropy loss, a batch size of 64, and three epochs.
+Original training: Adam, learning rate 0.001, cross-entropy loss, batch size 64, three epochs. The browser implementation performs the same convolution, pooling, dense layers and softmax without needing PyTorch at runtime.
 
-## Example result
-
-Using a photographed handwritten **5**, the project demo returned:
-
-```text
-Predicted digit: 5 (95.2%)
-```
-
-This is the model's confidence score for a single input, not its overall classification accuracy. A separate test-set evaluation is a planned improvement.
-
-## Getting started
-
-Install Python 3 and the dependencies:
+## Python workflow
 
 ```bash
-python -m pip install -r requirements.txt
+python3 -m pip install -r requirements.txt
+python3 predict.py
+python3 tools/evaluate.py
 ```
 
-Run a prediction with the included trained weights:
+The evaluation script downloads the held-out MNIST test set if needed. To retrain the model and refresh browser weights:
 
 ```bash
-python predict.py
+python3 train.py
+python3 tools/export_browser.py
+python3 tools/evaluate.py --output docs/metrics.json
+python3 tools/build_demo.py
 ```
-
-To try another image, replace `my_digit.png` with a picture of a single digit. The script also saves a preprocessed image as `debug.png`.
-
-To train the model again:
-
-```bash
-python train.py
-```
-
-Training downloads MNIST automatically and overwrites `mnist_model.pth`. CUDA is used if available; otherwise, the model runs on CPU.
 
 ## Project files
 
-- `mnist_model.py` — CNN architecture and forward pass
-- `train.py` — training loop and model weight export
-- `predict.py` — preprocessing and inference on a custom image
-- `mnist_model.pth` — trained model weights
-- `my_digit.png` — sample handwritten input
-- `digit_1.png` and `digit_7.png` — additional digit images
+- `mnist_model.py`, `train.py`, `predict.py`: original PyTorch architecture, training and command-line prediction
+- `mnist_model.pth`: original trained weights
+- `docs/`: web interface, browser inference, weights and evaluation results
+- `demo.html`: portable standalone offline version
+- `tools/`: evaluation, weight export and offline demo build scripts
+- `my_digit.png`, `examples/`: example digit images
 
-## Engineering skills demonstrated
+## Validation and limitations
 
-- Neural network design and supervised learning
-- Data preprocessing and computer vision
-- Python and PyTorch programming
-- Model training and inference
-- Debugging and interpreting classification results
+The original checkpoint was evaluated with a NumPy forward pass on all 10,000 held-out MNIST test images. The JavaScript implementation was compared against that reference on 12 MNIST inputs, with maximum softmax probability difference below 0.000001. Python/PyTorch evaluation is provided for independent reproduction. The browser UI still requires manual end-to-end testing. Uploaded photos vary in cropping, illumination and background and may produce unreliable predictions.
 
-## Future improvements
-
-- Evaluate accuracy on the held-out MNIST test set.
-- Improve cropping and centering for handwritten photographs.
-- Add command-line image selection and a simple visual interface.
